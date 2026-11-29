@@ -27,6 +27,11 @@ check('inside nix run --no-write-lock-file "$NIX_XD_PROJECT_RUNTIME_FLAKE#projec
 check("local/<application>/host-actions/<action>.sh" in policy,
       "missing-host-action-exception")
 check("include mk/legacy-host-actions.mk" not in makefile, "legacy-host-target-restored")
+for pattern in ("lib/fatline_*.py", "lib/shoal_*.py", "tests/fatline-*.py",
+                "compositions/fatline-coreos.nix", "compositions/shoal.nix",
+                "docs/fatline-reliability.md", "docs/shoal.md"):
+    check(not list(root.glob(pattern)), "application-specific-nix-runtime-restored-" + pattern)
+
 for retired in ("mk/legacy-host-actions.mk", "bin/nix-xd-project-host-run",
                 "tests/project-host-run-contract.sh"):
     check(not (root / retired).exists(), "host-action-dispatch-restored-" + retired)
