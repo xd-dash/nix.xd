@@ -1,6 +1,6 @@
 # Canonical execution architecture (2026-11-16)
 
-Status: normative **target design**, not proof that the migration is complete. This document supersedes older idiom examples for new development. Existing compatibility adapters remain quarantined until replacement passes live qualification.
+Status: normative **target design**, not proof that the migration is complete. This document supersedes older idiom examples for new development. The architecture-cleanup candidate has removed `project-host-run`, the legacy host-action adapters and the archived Fatline/Shoal application-specific modules. Native GHXD remains subject to live grants, refresh and source-sync qualification.
 
 ## Read first / decision rule
 
@@ -30,7 +30,7 @@ The canonical chain is: **Mac Make -> nix.xd provider -> Nix-Alpine pinned flake
 - One writer per Nix store domain; immutable/read-only sharing to consumer containers or VMs. VM-local stores and persistent guest state have separate owners.
 - Mounts are explicit named Podman volumes or 9P grants, using user namespaces, mapped UID/GID, SELinux and least authority. No broad Podman socket or privileged owner as a shortcut.
 - Secret state is runtime-only in dedicated credential volumes, **never** in `/nix/store`, derivation inputs/outputs, checked-in configuration, process args or logs.
-- Existing native GHXD grants deliberately give the Nix-Alpine owner writable secret access; this is broader than the old isolated sidecar. Treat it as an explicit, **unqualified security decision**, not an innocuous rename. The old operator and new credential writer must never run simultaneously.
+- Existing native GHXD grants deliberately give the Nix-Alpine owner writable secret access; this is broader than the old isolated sidecar. Treat it as an explicit, **unqualified security decision**, not an innocuous rename. The old host-operated writer has been removed; no independent credential writer may be introduced. Native Smoke GHXD serializes its own actions with a filesystem lock, pending live verification of the selected grant backing.
 - Persistent host state: `~/.local/state/nix-xd/`; evidence/logs: `~/.local/nix.xd/logs/`, per invocation. Worktree-local `.state` is not a persistent-control-plane default.
 
 ## Forbidden new idioms (deny by default)
