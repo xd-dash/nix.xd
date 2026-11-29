@@ -83,7 +83,7 @@ for phrase in ("Forbidden new idioms", "One writer per Nix store domain",
                "Nix-Alpine pinned flake", "project-host-run", "full 40-character"):
     check(phrase in canonical, "canonical-contract-missing-" + phrase.replace(" ", "-"))
 check("docs/CANONICAL-ARCHITECTURE.md" in agents, "agent-policy-not-linked")
-check("DO NOT ADD" in agents and "quarantined exceptions" in agents,
+check("DO NOT ADD" in agents and "have been deleted" in agents,
       "agent-legacy-ban-not-explicit")
 check("~/.local/nix.xd/logs" in canonical and "~/.local/state/nix-xd" in canonical,
       "state-or-log-policy-drift")
