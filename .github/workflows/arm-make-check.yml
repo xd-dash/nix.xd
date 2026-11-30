@@ -69,10 +69,14 @@ jobs:
         run: |
           curl --fail --location --retry 3 --max-time 60 https://ftp.gnu.org/gnu/bash/bash-3.2.tar.gz -o "$RUNNER_TEMP/bash32.tar.gz"
           printf '%s  %s\n' 26c99025b59e30779300b68adb764f824974d267a4d7cc1b347d14a2393f9fb4 "$RUNNER_TEMP/bash32.tar.gz" | sha256sum -c -
+          if ! command -v gcc-14 >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y gcc-14
+          fi
           tar --no-same-owner -xzf "$RUNNER_TEMP/bash32.tar.gz" -C "$RUNNER_TEMP"
           (
             cd "$RUNNER_TEMP/bash-3.2"
-            ./configure --without-bash-malloc --disable-nls CFLAGS=-std=gnu89 > configure.log 2>&1 || { tail -50 configure.log; exit 1; }
+            ./configure --without-bash-malloc --disable-nls CC=gcc-14 CFLAGS=-std=gnu89 > configure.log 2>&1 || { tail -50 configure.log; exit 1; }
             make -j2 > build.log 2>&1 || { tail -50 build.log; exit 1; }
           )
           NIX_XD_TEST_BASH="$RUNNER_TEMP/bash-3.2/bash" python3 tests/workload-transport.py
