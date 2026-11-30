@@ -1,4 +1,4 @@
-> **v20261115 architecture baseline:** See [execution authority](docs/architecture-v20261115.md) and [AGENTS.md](AGENTS.md). The canonical path is Nix-Alpine execution; historical macOS GHXD project-host-run and Shoal operations are documented transitional exceptions, not approved extension points.
+> **Canonical execution contract (CalVer `v20261129`):** Read [CANONICAL-ARCHITECTURE.md](docs/CANONICAL-ARCHITECTURE.md) and [AGENTS.md](AGENTS.md) before changing runtime behavior. nix.xd owns generic Nix-Alpine bootstrap, grants, immutable staging and execution transport; Smoke owns GHXD; Agni owns Fatline/Shoal topology and application qualification. Historical host-side GHXD, `project-host-run`, application-specific nix.xd targets, and `PROVIDER=container` as a canonical fallback are **retired and prohibited**, not transitional extension points. Qualified runtime identity is a full source commit SHA, not a branch name.
 
 # Nix.xd / Nix-Alpine
 
@@ -30,9 +30,10 @@ make runtime-contract-check
 make image-export
 ```
 
-The branch still contains legacy application controllers and the historical
-instructions below. They are not the target architecture or a required
-fresh-start migration procedure.
+The historical material below is retained as an **unmaintained archive**, not as
+an executable procedure. It contains commands and interfaces removed from the
+qualified CalVer baseline. Do not copy or run them; follow the canonical
+architecture document and the currently implemented Make targets instead.
 
 ---
 
