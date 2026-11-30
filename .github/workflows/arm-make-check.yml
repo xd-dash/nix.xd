@@ -77,7 +77,7 @@ jobs:
           (
             cd "$RUNNER_TEMP/bash-3.2"
             ./configure --without-bash-malloc --disable-nls CC=gcc-14 CFLAGS=-std=gnu89 > configure.log 2>&1 || { tail -50 configure.log; exit 1; }
-            make -j2 > build.log 2>&1 || { tail -50 build.log; exit 1; }
+            make -j2 > build.log 2>&1 || { grep -n -C 5 -E '(^| )error:|undefined reference|Error [0-9]' build.log | head -100 || true; tail -35 build.log; exit 1; }
           )
           NIX_XD_TEST_BASH="$RUNNER_TEMP/bash-3.2/bash" python3 tests/workload-transport.py
       - name: Test generic Nix command contract
