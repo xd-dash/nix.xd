@@ -57,7 +57,9 @@ try:
         env = dict(os.environ, HOME='/home/nixuser', USER='nixuser', LOGNAME='nixuser',
                    PATH='/usr/local/bin:/usr/bin:/bin', NIX_REMOTE='local', XDG_RUNTIME_DIR='/run/nixuser')
         env.pop('NIX_CONFIG', None)
-        subprocess.run(['/usr/sbin/chroot', '--userspec=1000:1000', str(scratch), '/usr/local/bin/nix-alpine-init', manifest['executable']],
+        chroot = shutil.which('chroot')
+        assert chroot is not None, 'GNU chroot is required for the CI guest test'
+        subprocess.run([chroot, '--userspec=1000:1000', str(scratch), '/usr/local/bin/nix-alpine-init', manifest['executable']],
                        env=env, check=True)
         print('PASS: real Alpine base, UID 1000, shared read-only store, guest-local metadata, Nix and dynamic executable')
         # Exercise the production executor and Podman options, substituting a
