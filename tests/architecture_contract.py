@@ -24,8 +24,8 @@ check("NIX_XD_PROJECT_RUNTIME_FLAKE=" in makefile, "missing-runtime-flake-bindin
 check("NIX_XD_PROJECT_FLAKE=" in makefile, "missing-project-flake-binding")
 check('inside nix run --no-write-lock-file "$NIX_XD_PROJECT_RUNTIME_FLAKE#project-launch"' in task,
       "project-launcher-not-inside-nix-alpine")
-check("local/<application>/host-actions/<action>.sh" in policy,
-      "missing-host-action-exception")
+check("host-actions are prohibited" in policy,
+      "missing-host-action-prohibition")
 check("include mk/legacy-host-actions.mk" not in makefile, "legacy-host-target-restored")
 for pattern in ("lib/fatline_*.py", "lib/shoal_*.py", "tests/fatline-*.py",
                 "compositions/fatline-coreos.nix", "compositions/shoal.nix",
@@ -87,4 +87,4 @@ check("DO NOT ADD" in agents and "have been deleted" in agents,
       "agent-legacy-ban-not-explicit")
 check("~/.local/nix.xd/logs" in canonical and "~/.local/state/nix-xd" in canonical,
       "state-or-log-policy-drift")
-print("NIX_XD_ARCHITECTURE_CHECK=passed owner=nix-alpine host_exceptions=documented application_targets=legacy-only")
+print("NIX_XD_ARCHITECTURE_CHECK=passed owner=nix-alpine host_actions=prohibited application_targets=absent")
