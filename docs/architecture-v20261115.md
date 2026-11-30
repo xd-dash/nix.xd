@@ -1,8 +1,7 @@
 # nix.xd execution authority — v20261115
 
-Status: **target contract / migration baseline**, not a claim that all historical
-callers already comply. This branch is a zero-version CalVer candidate: no
-backwards compatibility is promised after its qualifications pass.
+Status: **canonical execution contract** for the consolidation candidate. This is
+a zero-version CalVer interface: removed compatibility surfaces are not retained.
 
 ## Ownership
 
@@ -40,21 +39,14 @@ own CoreOS status checks or know application role names. The guest accepts only
 the exact project revision and caller-provided arguments. Agni constructs
 credentials and application guards in its own candidate, never in the Nix store.
 
-## Explicit transitional exceptions (not canonical)
+## Removed interfaces
 
-1. `bin/nix-xd-task stage` still archives committed host Git and copies it
-   through Podman. This is a read-only source-import boundary, **not**
-   in-container source acquisition. Retain it until Smoke GHXD can seed every
-   selected source and Agni can dispatch from an immutable Nix-Alpine generation.
-2. `bin/nix-xd-project-host-run` executes a checked-out project's
-   `local/<application>/host-actions/<action>.sh` on macOS. It currently
-   serves Smoke GHXD, whose `local/ghxd/host-operator.sh` manipulates Podman
-   containers and dedicated volumes. This is a **known architecture exception**,
-   not a precedent for new application actions. Do not introduce new callers.
-3. Historical Shoal, migration, rollback, failover, Apple Container and
-   rebootstrap targets still exist for prior evidence. Do not select them for
-   the canonical Fatline qualification, and do not copy their patterns.
-   Retire only after checking repository and script callers.
+Application host-actions are prohibited. `project-host-run`, the macOS
+application dispatcher, Smoke's host GHXD adapter, and application-specific
+Fatline/Shoal nix.xd modules have been deleted. Do not restore them as
+compatibility paths. Host Git archive staging remains a generic bootstrap
+source-import mechanism until an explicitly selected source authority replaces
+it; it must not acquire application semantics.
 
 ## Filesystems and credentials
 
@@ -87,39 +79,27 @@ A previously passed gate is not rerun unless its interface/fixture or accepted
 goal changed. Stop at a failing gate, fix its owner, and preserve earlier
 evidence.
 
-## Migration and removal procedure
+## Consolidation acceptance
 
-The architecture cutover requires **both** an audit of all
-`project-host-run`/host-action callers and a live Nix-Alpine-only GHXD
-source-sync, credential-mount and CoreOS guest transport qualification.
-Then remove host-side GHXD volume lifecycle orchestration from the canonical
-path; only then delete compatibility targets and application-specific nix.xd
-files. An untested host-side replacement is *not* a completed cleanup.
+Static architecture checks prove ownership boundaries only. Native GHXD is
+accepted only after the Smoke-owned live qualifier runs through the generic
+nix.xd grants on an authorized disposable Nix-Alpine owner. The live gate must
+prove grant ownership, existing SOPS+age credential use and refresh, exact-SHA
+source synchronization and idempotence, malformed-manifest and wrong-SHA
+refusal, single-writer exclusion, clean output, and scoped teardown. Grant
+isolation and owner teardown remain nix.xd responsibilities; GHXD credential
+and source semantics remain Smoke responsibilities.
 
-Before changes touching this contract, run `make architecture-check` and
-the repository's normal static checks. This is a repository ownership
-guard, not the runtime qualification.
+Before changes touching this contract, run `make architecture-check` and the
+repository's normal static checks.
 
-## Native GHXD grant candidate (opt-in; not yet live-qualified)
+## Native GHXD grants
 
-`examples/ghxd-native-grants.json` declares three explicit named volumes
-for the Nix-Alpine owner: GHXD secret, home and source generations. The
-existing `lib/runtime_grants.py` validates grant ownership and the
-rootless bootstrap renders mounts. **The previously started owner does not
-inherit new grants**. Apply this manifest only during an explicit disposable
-owner bootstrap; prove read/write access and one-writer isolation with the
-generic `grants-plan` / `grants-verify` checks before dispatch.
-
-Smoke `v20261115` now includes an opt-in `#ghxd-native` app that can operate
-on those pregranted volumes and stage source generations directly inside the
-Nix-Alpine owner. It does not require a host Podman launcher for each GHXD
-run. This code is an unqualified candidate, *not* authorization to delete the
-current host operator or credentials. Giving the trusted Nix-Alpine owner
-writable GHXD secret access expands its authority compared with a dedicated
-secret-isolated sibling container. Select this model only if that explicit
-trust boundary is acceptable. Never supply a broad Podman socket.
-
-The migration gate must verify the initial grants, SOPS+age access, refresh,
-source generation, absence of concurrent old host adapters and isolated
-teardown with the candidate running on an intentionally disposable owner.
-If it fails, keep the old GHXD path selected until its replacement passes.
+The generic grant example `examples/ghxd-native-grants.json` declares the
+three volumes selected by the GHXD workload: secret, home and workspaces. nix.xd
+validates and mounts those grants but does not interpret GitHub credentials or
+source manifests. Smoke's pinned `#ghxd-native` and
+`#ghxd-native-qualify` applications own those semantics. A running owner does
+not inherit newly declared grants; bootstrap a disposable owner with the
+selected manifest and verify the grants before dispatch. Never supply a broad
+Podman socket.
