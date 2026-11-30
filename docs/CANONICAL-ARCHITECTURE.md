@@ -1,6 +1,6 @@
 # Canonical execution architecture (2026-11-16)
 
-Status: normative **target design**, not proof that the migration is complete. This document supersedes older idiom examples for new development. The architecture-cleanup candidate has removed `project-host-run`, the legacy host-action adapters and the archived Fatline/Shoal application-specific modules. Native GHXD remains subject to live grants, refresh and source-sync qualification.
+Status: normative **consolidated design**. The architecture-cleanup candidate has removed `project-host-run`, host-action adapters and application-specific Fatline/Shoal nix.xd modules. Native GHXD remains subject to its explicit live acceptance gate.
 
 ## Read first / decision rule
 
@@ -46,8 +46,8 @@ The canonical chain is: **Mac Make -> nix.xd provider -> Nix-Alpine pinned flake
 
 ## Transition inventory and cutover rules
 
-- `mk/legacy-host-actions.mk`, `bin/nix-xd-project-host-run`, `mk/legacy-shoal.mk`, and host Git archive staging are **known outstanding exceptions**. Their presence is not permission to add callers.
-- Source sync switches only after an independently observed native GHXD qualification: rootless mounts and one-writer denial, SOPS+age read and bounded refresh, wrong SHA/manifest refusal, correct source generation, no concurrent host writer, no secret in logs/store, and clean scoped teardown. Do not remove the old adapter sooner.
+- The deleted host-action, `project-host-run`, and application-specific nix.xd surfaces are prohibited from returning. Host Git archive staging is a generic bootstrap import mechanism, not an application-control exception.
+- Native GHXD acceptance requires independently observed rootless grants and one-writer denial, SOPS+age read/refresh, wrong-SHA and malformed-manifest refusal, exact source generation, no secret in output/store, and clean scoped teardown. There is no legacy host GHXD fallback.
 - Agni Fatline factory-live and supervised systemd SIGKILL/restart/reclaim/idempotent-effect tests are separate. No production promotion from static results.
 - After migration passes, delete obsolete adapters and update static checks to assert their **absence**; never leave checks that force legacy files to persist indefinitely.
 
