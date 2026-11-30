@@ -36,10 +36,10 @@ require(not (agni_operations / "guest-migration.sh").exists(), "monolithic-guest
 active_sources = [agni / "local/fatline/Makefile", *agni_operations.glob("*.sh")]
 host_caller = any("APPLICATION=ghxd ACTION=source-sync" in p.read_text() for p in active_sources)
 require(not host_caller, "agni-legacy-ghxd-caller-restored")
-require("host Podman operator" in (agni / "local/fatline/qualification/architecture-v20261115.md").read_text(),
-        "missing-agni-exception")
-require("transitional adapters" in (smoke / "docs/composition-contract-v20261115.md").read_text(),
-        "missing-smoke-exception")
+require("host-actions are prohibited" in (agni / "local/fatline/qualification/architecture-v20261115.md").read_text(),
+        "missing-agni-host-action-prohibition")
+require("Host-operated GHXD adapters are retired" in (smoke / "docs/composition-contract-v20261115.md").read_text(),
+        "missing-smoke-host-adapter-prohibition")
 
 print(f"NIX_XD_ARCHITECTURE_AUDIT=passed canonical=nix-alpine legacy_ghxd_caller={str(host_caller).lower()}")
 print(f"NIX_XD_ARCHITECTURE_LEGACY=observed smoke_actions={len(actions)} agni_actions={len(found_agni)}")
