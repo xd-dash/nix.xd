@@ -329,9 +329,14 @@ guest-9p-plan guest-9p-preflight:
 	@test -n "$(GRANTS_FILE)" || { echo 'GRANTS_FILE is required' >&2; exit 2; }
 	@python3 lib/guest_9p_grants.py $(patsubst guest-9p-%,%,$@) "$(GRANTS_FILE)" --machine "$(MACHINE)"
 
-.PHONY: grants-isolation-qualify
+.PHONY: grants-isolation-qualify grants-selected-secret-denial
 grants-isolation-qualify:
 	@NIX_XD_MACHINE="$(MACHINE)" NIX_XD_IMAGE="$(IMAGE)" bash bin/nix-xd-log "$(SCOPE)" "$@" bash bin/nix-xd-grants-isolation-qualify
+
+grants-selected-secret-denial:
+	@test -n "$(GRANTS_FILE)" || { echo 'GRANTS_FILE is required' >&2; exit 2; }
+	@NIX_XD_MACHINE="$(MACHINE)" NIX_XD_IMAGE="$(IMAGE)" NIX_XD_GRANTS_FILE="$(GRANTS_FILE)" \
+	  bash bin/nix-xd-log "$(SCOPE)" "$@" bash bin/nix-xd-grants-selected-secret-denial
 
 .PHONY: grants-host-share-qualify
 grants-host-share-qualify:
@@ -402,7 +407,7 @@ check-static-internal:
 	@python3 tests/composition-artifact.py
 	@python3 tests/runtime-grants.py
 	@python3 tests/guest-9p-grants.py
-	@bash -n bin/nix-xd-grants-host-share-qualify
+	@bash -n bin/nix-xd-grants-selected-secret-denial bin/nix-xd-grants-host-share-qualify
 	@bash -n bin/nix-xd-grants-isolation-qualify runtime/grants-isolation-qualify.sh
 	@bash -n bin/nix-xd-guest-9p-seed bin/nix-xd-guest-9p-qualify
 	@bash -n bin/nix-xd-guest-9p-runtime-qualify
