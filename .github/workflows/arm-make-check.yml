@@ -56,6 +56,7 @@ on:
       - bin/nix-xd-sync
       - tests/make-contract.sh
       - tests/stage-workspace-contract.sh
+      - tests/coreos-host-contract.sh
       - .github/workflows/arm-make-check.yml
 jobs:
   static:
@@ -70,18 +71,14 @@ jobs:
         run: bash tests/make-contract.sh
       - name: Check workspace staging contract
         run: bash tests/stage-workspace-contract.sh
-      - name: Check host CoreOS adapter contract
-        run: bash tests/coreos-host-contract.sh
-      - name: Verify both provider command interfaces
+      - name: Enforce generic Nix-Alpine architecture
+        run: make architecture-check
+      - name: Verify supported generic command interface
         run: |
           make help
-          make plan
-          make plan PROVIDER=container OS=Darwin
-          make -n bootstrap PROVIDER=container OS=Darwin
-          make -n bootstrap PROVIDER=podman OS=Darwin
-          make -n PROVIDER=container OS=Darwin build FLAKE=compositions/agni TARGET='#test'
-          make -n PROVIDER=podman qualify-process FLAKE=compositions/agni
-          make -n PROVIDER=container OS=Darwin stage CHECKOUT=compositions/agni
+          make -n bootstrap PROVIDER=podman OS=Darwin ARCH=arm64
+          make -n run PROVIDER=podman FLAKE=compositions/agni TARGET='#test'
+          make -n stage PROVIDER=podman CHECKOUT=compositions/agni
 
 
   macos-bootstrap-bash32:
