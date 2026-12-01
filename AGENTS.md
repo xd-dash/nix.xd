@@ -15,6 +15,7 @@ For cross-repository qualification, merge or teardown also read Agni's `local/fa
 - One Nix store writer; readonly readers. Secrets in explicitly granted runtime volumes, not `/nix/store`; rootless UID/SELinux access, no broad Podman socket or privileged shortcuts. State in `~/.local/state/nix-xd`; logs in `~/.local/nix.xd/logs`.
 - GHXD native grants deliberately expand access to the trusted Nix-Alpine owner. Do not run old host writer concurrently. Do not mark migrated until mount/auth-refresh/source-sync/negative-case/teardown live evidence exists.
 - Mac/CoreOS sandbox is disposable; avoid new failover, rolling migration, compatibility retention or production rollback engineering.
+- Bash 3.2 compatibility is limited to macOS bootstrap entrypoints (`arm/bootstrap-*.sh`) and their sourced host helpers (currently `lib/builder-stores.sh`). Test these with macOS `/bin/bash` 3.2; do not download, compile or patch historical Bash in Linux CI. Linux workload transport and Nix-Alpine scripts use their controlled Linux shell and must not inherit a host Bash 3.2 constraint. Reassess this boundary as Smoke's Go executable replaces host orchestration; avoid adding a compatibility shim unless an actual host bootstrap need is demonstrated.
 - **Static markers are not runtime pass evidence.** Preserve actual exit code, stderr/stdout, revision, cleanup and negative tests. Previous passing gate remains evidence only for unchanged scope.
 
 ## Required checks
