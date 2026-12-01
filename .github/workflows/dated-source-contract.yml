@@ -1,0 +1,36 @@
+name: Dated Nix-Alpine infrastructure contracts
+on:
+  push:
+    branches:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check generic immutable guest execution
+        run: bash tests/guest-app-contract.sh
+      - name: Check generic project host dispatch
+        run: bash tests/project-host-run-contract.sh
+      - name: Enforce domain-neutral Nix-Alpine Make and flake
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          make = Path("Makefile").read_text()
+          flake = Path("flake.nix").read_text()
+          for name in ("ghxd:", "ghxd-volumes-provision:", "ghxd-auth-inventory:", "ghxd-source-version-check:", "coreos-boot:", "coreos-ignition-build:", "coreos-preflight:", "qualify-starwisp:", "guest-9p-runtime-qualify:"):
+              assert not any(line.startswith(name) for line in make.splitlines()), name
+          for symbol in ("ghxdSmokeRevision", "ghxdSourceBuild", "ghxdOperator", "ghxd-source-build", "fatlinePlans"):
+              assert symbol not in flake, symbol
+          assert "COREOS_" not in make
+          guest=Path("bin/nix-xd-guest-app").read_text()
+          assert "COREOS_" not in guest and "GUEST_SSH_PORT" in guest and "GUEST_VM_INSTANCE" in guest
+          assert Path("mk/legacy-vm-profiles.mk").exists()
+          PY
+      - name: Check generic Nix app dispatch
+        run: make -n qualify QUALIFY_APP=1 FLAKE=example20261112/local/example TARGET='#qualify' ARGS='--phase verify' >/dev/null
