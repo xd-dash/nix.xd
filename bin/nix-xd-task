@@ -128,8 +128,8 @@ case "$action" in
     ;;
   stage) stage ;;
   show|check|build|path-info|run|qualify|develop) nix_task ;;
-  shell) interactive bash -l ;;
-  exec) inside bash -lc "$cmd" ;;
+  shell) interactive bash ;;
+  exec) inside bash -c "$cmd" ;;
   store-info) inside nix store info ;;
   store-diagnose) runtime_cmd exec -i "$scope" sh -s < "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/bin/nix-xd-store-diagnose" ;;
   ps) runtime_cmd ps -a ;;
