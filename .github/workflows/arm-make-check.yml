@@ -104,5 +104,5 @@ jobs:
             test "$builder_store_volume" = bootstrap-store
             test "${builder_peer_apps[0]}" = reader
             test "${builder_peer_volumes[0]}" = reader-store
-            test "$(builder_store_mounts)" = "$(printf "Volume=bootstrap-store:/nix\\nVolume=reader-store:/peer/reader:ro")"
+            test "$(builder_store_mounts)" = "$(printf "Volume=bootstrap-store:/nix\nVolume=reader-store:/peer/reader:ro")"
           '
