@@ -91,10 +91,11 @@ jobs:
       - name: Check native macOS Bash 3.2 bootstrap boundary
         shell: bash
         run: |
-          test "${BASH_VERSINFO[0]}" -eq 3
-          test "${BASH_VERSINFO[1]}" -eq 2
-          bash -n arm/bootstrap-macos.sh arm/bootstrap-podman.sh arm/bootstrap-container.sh lib/builder-stores.sh
-          bash -c '
+          /bin/bash -c 'test "${BASH_VERSINFO[0]}" -eq 3 && test "${BASH_VERSINFO[1]}" -eq 2'
+          for script in arm/bootstrap-macos.sh arm/bootstrap-podman.sh arm/bootstrap-container.sh lib/builder-stores.sh; do
+            /bin/bash -n "$script"
+          done
+          /bin/bash -c '
             set -euo pipefail
             source lib/builder-stores.sh
             NIX_XD_STORE_VOLUME=bootstrap-store
