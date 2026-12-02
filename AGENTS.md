@@ -22,3 +22,22 @@ For cross-repository qualification, merge or teardown also read Agni's `local/fa
 Before and after changing execution authority, run `make architecture-check`. On the same pinned local checkouts run `make architecture-audit AGNI_DIR=/path/to/agni SMOKE_DIR=/path/to/smoke`, then `make check-static`. If the change affects mounts, credentials or guests, run the associated **live** gate on the target environment before saying it passed. Do not suppress failing checks or rewrite tests to force a PASS.
 
 When a request contradicts this design, explain the conflict and implement the canonical path, not the outdated pattern. Update the normative document and its guard in the same change if the design itself deliberately changes.
+
+
+## Qualification boundary and current ladder (v20261202)
+
+The qualification layers are intentionally separate:
+
+1. Smoke qualifies application behavior and Logmash observation without CoreOS.
+2. nix.xd/Nix-Alpine qualifies generic staging, stores, grants, flake execution and transport.
+3. Agni qualifies Butane, Quadlet and systemd rendering, including dependency ordering, without implying guest boot.
+4. Agni may run an explicit CoreOS VM qualification through the generic nix.xd QEMU and guest-transport primitives.
+5. Huram composes the selected exact-SHA gates and records evidence.
+
+Do not add Fatline, Redis, Logma, Skymill, nginx or Squid policy to this repository. The Makefile may select a caller-owned flake and qualification target, but it must remain application-blind.
+
+Nix-Alpine is the execution substrate, not the application orchestrator. Its current toolbox action may use Docker internally to build/load the toolbox image; this is an implementation exception. Podman remains the canonical runtime and image loader for disposable application qualifications.
+
+Static systemd/Quadlet output is not evidence of CoreOS boot. A CoreOS result requires observed guest boot, systemd state, service readiness, restart behavior and cleanup from the selected VM.
+
+The following are deprecated migration surfaces and may only shrink: project-host-run, host-action dispatch, application-specific Make targets, copied Fatline/Shoal modules and legacy ARM rebootstrap aliases. New work must use run, project-run, guest-app or caller-owned flake qualification selectors.
