@@ -45,3 +45,35 @@ def export_executable(runtime, flake, app, destination, expected_target):
         candidate.unlink(missing_ok=True)
     return {'path': str(destination), 'storePath': path, 'sha256': digest,
             'sourceRevision': revision, 'target': expected_target, 'flake': flake}
+
+
+def verify_archive_identity(path, identity, expected):
+    """Validate a materialized archive against independently selected request pins."""
+    require(isinstance(identity, dict) and identity.get('schema') == 1,
+            'Unsupported artifact identity schema')
+    for key in ('sourceRevision', 'compositionLibraryRevision', 'executionRevision'):
+        require(re.fullmatch(r'[a-f0-9]{40}', str(identity.get(key, ''))) is not None,
+                'Invalid artifact revision: ' + key)
+    for key in ('sourceRevision', 'compositionLibraryRevision', 'executionRevision',
+                'system', 'output', 'format'):
+        require(key in expected and identity.get(key) == expected[key],
+                'Artifact identity mismatch: ' + key)
+    require(identity['format'] == 'docker-archive', 'Unsupported archive format')
+    architectures = {'aarch64-linux': 'arm64', 'x86_64-linux': 'amd64'}
+    image = identity.get('image', {})
+    require(isinstance(image, dict) and identity['system'] in architectures and
+            image.get('architecture') == architectures[identity['system']],
+            'Artifact architecture mismatch')
+    require(re.fullmatch(r'sha256:[a-f0-9]{64}', str(image.get('image_id', ''))) is not None,
+            'Invalid image configuration digest')
+    require(image.get('reference') == expected.get('reference') and
+            isinstance(expected.get('reference'), str) and bool(expected['reference']),
+            'Artifact image reference mismatch')
+    require(SHA.fullmatch(str(identity.get('sha256', ''))) is not None,
+            'Invalid archive digest')
+    path = Path(path)
+    require(path.is_file() and not path.is_symlink(), 'Expected materialized regular archive')
+    with path.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+    require(digest == identity['sha256'], 'Archive digest differs from artifact identity')
+    return image
