@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
-from composition_artifact import export_executable
+from composition_artifact import export_executable, verify_archive_identity
 
 STORE = '/nix/store/' + 'a' * 32 + '-smoke-darwin-arm64'
 REV = 'b' * 40
@@ -64,6 +64,34 @@ class Artifact(unittest.TestCase):
                                       'smoke-host-artifact', destination, 'darwin-arm64')
             self.assertEqual(destination.read_bytes(), b'existing')
             self.assertEqual(list(destination.parent.glob('.artifact-*')), [])
+
+
+    def test_archive_identity_contract(self):
+        expected = dict(sourceRevision=REV, compositionLibraryRevision='c' * 40,
+                        executionRevision='d' * 40, system='aarch64-linux',
+                        output='fixture-image', format='docker-archive',
+                        reference='localhost/fixture:test')
+        identity = dict(expected, schema=1, sha256=hashlib.sha256(PAYLOAD).hexdigest(),
+                        image=dict(architecture='arm64', image_id='sha256:' + 'e' * 64,
+                                   reference=expected['reference']))
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'image.tar'
+            archive.write_bytes(PAYLOAD)
+            self.assertEqual(verify_archive_identity(archive, identity, expected), identity['image'])
+            for key in ('sourceRevision', 'compositionLibraryRevision', 'executionRevision',
+                        'system', 'output', 'format', 'sha256'):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    verify_archive_identity(archive, dict(identity, **{key: 'wrong'}), expected)
+            for key in ('architecture', 'image_id', 'reference'):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    verify_archive_identity(archive, dict(identity, image=dict(identity['image'], **{key: 'wrong'})), expected)
+            link = archive.with_name('link.tar')
+            link.symlink_to(archive)
+            with self.assertRaises(ValueError):
+                verify_archive_identity(link, identity, expected)
+            archive.write_bytes(b'tampered')
+            with self.assertRaisesRegex(ValueError, 'digest differs'):
+                verify_archive_identity(archive, identity, expected)
 
 
 if __name__ == '__main__':
