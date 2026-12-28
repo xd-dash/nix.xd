@@ -14,7 +14,11 @@ archive="${NIX_XD_ARCHIVE:?archive required}"
 project="$workspaces/$checkout"
 [[ -f "$project/$manifest" ]] || { echo "Missing manifest: $project/$manifest" >&2; exit 1; }
 
-podman cp "$scope:$base_archive" "$archive.base"
+if podman exec "$scope" test -d "$base_archive"; then
+  podman exec "$scope" tar -C "$base_archive" -cf - . | gzip > "$archive.base"
+else
+  podman cp "$scope:$base_archive" "$archive.base"
+fi
 podman load --input "$archive.base" >/dev/null
 podman rm -f "$container" >/dev/null 2>&1 || true
 podman run -d --name "$container"   -v "$project:/workspace:Z"   "$base_image" -lc 'rokit install --no-trust-check && sleep infinity' >/dev/null
