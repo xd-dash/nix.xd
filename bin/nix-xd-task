@@ -38,18 +38,18 @@ stage() {
   trap 'rm -rf "${NIX_XD_STAGE_TMP:-}"' EXIT
   # Stage only committed files; no .git, credentials or unrelated host directories.
   git -C "$src" archive HEAD | tar -xf - -C "$tmp"
-  inside mkdir -p "/workspaces/$checkout"
-  inside find "/workspaces/$checkout" -mindepth 1 -maxdepth 1 -exec rm -rf -- '{}' +
-  "$runtime" cp "$tmp/." "$scope:/workspaces/$checkout/"
+  inside mkdir -p "/workspace/$checkout"
+  inside find "/workspace/$checkout" -mindepth 1 -maxdepth 1 -exec rm -rf -- '{}' +
+  "$runtime" cp "$tmp/." "$scope:/workspace/$checkout/"
   printf 'Staged %s at %s\n' "$checkout" "$(git -C "$src" rev-parse HEAD)"
 }
 flake_ref() {
   if [[ "$flake" == . ]]; then
-    path="/workspaces"
-  elif [[ "$flake" == /workspaces/* ]]; then
+    path="/workspace"
+  elif [[ "$flake" == /workspace/* ]]; then
     path="$flake"
   elif [[ "$flake" =~ ^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$ ]]; then
-    path="/workspaces/$flake"
+    path="/workspace/$flake"
   else
     fail "FLAKE must be a workspace-relative path"
   fi
