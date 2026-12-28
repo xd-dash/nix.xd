@@ -44,6 +44,12 @@ help:
 bootstrap:
 	@$(LOG_CMD) nix-xd-bootstrap bash -c 'test "$(OS)" = Darwin || { echo "macOS bootstrap requires Darwin" >&2; exit 1; }; NIX_XD_PROVIDER="$(PROVIDER)" NIX_XD_MACHINE="$(MACHINE)" NIX_XD_SCOPE="$(SCOPE)" NIX_XD_IMAGE="$(IMAGE)" bash arm/bootstrap-macos.sh'
 
+refresh:
+	@test -z "$(git status --porcelain)" || { echo 'Working tree is dirty; commit or stash changes first' >&2; exit 2; }
+	@git fetch origin --prune
+	@git switch "$(BRANCH)"
+	@git pull --ff-only origin "$(BRANCH)"
+
 plan:
 	@printf 'Host=%s Provider=%s Machine=%s Scope=%s Workspaces=%s Flake=%s%s\n' '$(OS)' '$(PROVIDER)' '$(MACHINE)' '$(SCOPE)' '$(WORKSPACES)' '$(FLAKE)' '$(TARGET)'
 
