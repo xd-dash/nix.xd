@@ -14,11 +14,7 @@ project="$workspaces/$checkout"
 [[ -f "$project/$manifest" ]] || { echo "Missing manifest: $project/$manifest" >&2; exit 1; }
 
 stream_oci() {
-  if podman exec "$scope" test -d "$base_archive"; then
-    podman exec "$scope" tar -C "$base_archive" -cf - .
-  else
-    podman exec "$scope" cat "$base_archive"
-  fi
+  podman exec "$scope" "$base_archive"
 }
 
 stream_oci | podman load >/dev/null
