@@ -5,26 +5,27 @@ scope="${NIX_XD_SCOPE:-nix-xd-arm}"
 checkout="${NIX_XD_CHECKOUT:?CHECKOUT required}"
 workspaces="${NIX_XD_WORKSPACES:?WORKSPACES required}"
 manifest="${NIX_XD_MANIFEST:-rokit.toml}"
-base_archive="${NIX_XD_BASE_ARCHIVE:?base archive required}"
+base_archive="${NIX_XD_BASE_ARCHIVE:?base store path required}"
 base_image="${NIX_XD_BASE_IMAGE:-localhost/roblo.xd-rokit-base:arm64}"
 final_image="${NIX_XD_FINAL_IMAGE:-localhost/roblo.xd-dev:arm64}"
 container="${NIX_XD_MATERIALIZE_CONTAINER:-roblo-xd-materialize}"
-archive="${NIX_XD_ARCHIVE:?archive required}"
 
 project="$workspaces/$checkout"
 [[ -f "$project/$manifest" ]] || { echo "Missing manifest: $project/$manifest" >&2; exit 1; }
 
-if podman exec "$scope" test -d "$base_archive"; then
-  podman exec "$scope" tar -C "$base_archive" -cf - . | gzip > "$archive.base"
-else
-  podman cp "$scope:$base_archive" "$archive.base"
-fi
-podman load --input "$archive.base" >/dev/null
+stream_oci() {
+  if podman exec "$scope" test -d "$base_archive"; then
+    podman exec "$scope" tar -C "$base_archive" -cf - .
+  else
+    podman exec "$scope" cat "$base_archive"
+  fi
+}
+
+stream_oci | podman load >/dev/null
 podman rm -f "$container" >/dev/null 2>&1 || true
 podman run -d --name "$container"   -v "$project:/workspace:Z"   "$base_image" -lc 'rokit install --no-trust-check && sleep infinity' >/dev/null
 trap 'podman rm -f "$container" >/dev/null 2>&1 || true' EXIT
 podman exec "$container" bash -lc 'rokit install --no-trust-check'
 podman commit "$container" "$final_image" >/dev/null
-podman save --format oci-archive --output "$archive" "$final_image"
-podman load --input "$archive" >/dev/null
-printf 'Materialized image: %s\nOCI archive: %s\n' "$final_image" "$archive"
+printf 'Materialized image: %s
+' "$final_image"
