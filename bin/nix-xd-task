@@ -4,7 +4,7 @@ set -euo pipefail
 action="${1:?Action required}"
 provider="${NIX_XD_PROVIDER:-podman}"
 scope="${NIX_XD_SCOPE:-nix-xd-arm}"
-root="${NIX_XD_WORKSPACES:-$HOME/workspace/nix.xd}"
+root="${NIX_XD_WORKSPACES:-$HOME/workspaces/nix.xd}"
 checkout="${NIX_XD_CHECKOUT:-}"
 flake="${NIX_XD_FLAKE:-.}"
 target="${NIX_XD_TARGET:-}"
@@ -38,18 +38,18 @@ stage() {
   trap 'rm -rf "${NIX_XD_STAGE_TMP:-}"' EXIT
   # Stage only committed files; no .git, credentials or unrelated host directories.
   git -C "$src" archive HEAD | tar -xf - -C "$tmp"
-  inside mkdir -p "/workspace/$checkout"
-  inside find "/workspace/$checkout" -mindepth 1 -maxdepth 1 -exec rm -rf -- '{}' +
-  "$runtime" cp "$tmp/." "$scope:/workspace/$checkout/"
+  inside mkdir -p "/workspaces/$checkout"
+  inside find "/workspaces/$checkout" -mindepth 1 -maxdepth 1 -exec rm -rf -- '{}' +
+  "$runtime" cp "$tmp/." "$scope:/workspaces/$checkout/"
   printf 'Staged %s at %s\n' "$checkout" "$(git -C "$src" rev-parse HEAD)"
 }
 flake_ref() {
   if [[ "$flake" == . ]]; then
-    path="/workspace"
-  elif [[ "$flake" == /workspace/* ]]; then
+    path="/workspaces"
+  elif [[ "$flake" == /workspaces/* ]]; then
     path="$flake"
   elif [[ "$flake" =~ ^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$ ]]; then
-    path="/workspace/$flake"
+    path="/workspaces/$flake"
   else
     fail "FLAKE must be a workspace-relative path"
   fi
