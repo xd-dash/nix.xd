@@ -41,18 +41,16 @@ help:
 	  'make check-static                            Host-independent static checks'
 
 bootstrap:
-	@test "$(OS)" = Darwin || { echo "macOS bootstrap requires Darwin" >&2; exit 1; }
-	@NIX_XD_PROVIDER="$(PROVIDER)" NIX_XD_MACHINE="$(MACHINE)" NIX_XD_SCOPE="$(SCOPE)" NIX_XD_IMAGE="$(IMAGE)" bash arm/bootstrap-macos.sh
+	@$(LOG_CMD) nix-xd-bootstrap bash -c 'test "$(OS)" = Darwin || { echo "macOS bootstrap requires Darwin" >&2; exit 1; }; NIX_XD_PROVIDER="$(PROVIDER)" NIX_XD_MACHINE="$(MACHINE)" NIX_XD_SCOPE="$(SCOPE)" NIX_XD_IMAGE="$(IMAGE)" bash arm/bootstrap-macos.sh'
 
 plan:
 	@printf 'Host=%s Provider=%s Machine=%s Scope=%s Workspaces=%s Flake=%s%s\n' '$(OS)' '$(PROVIDER)' '$(MACHINE)' '$(SCOPE)' '$(WORKSPACES)' '$(FLAKE)' '$(TARGET)'
 
 sync clone:
-	@test -n "$(REPO)" || { echo "REPO=owner/repo required" >&2; exit 2; }
-	@bash bin/nix-xd-sync "$(REPO)" "$(BRANCH)" "$(WORKSPACES)" "$(SYNC_NAME)" "$(REV)"
+	@$(LOG_CMD) nix-xd-sync bash -c 'test -n "$(REPO)" || { echo "REPO=owner/repo required" >&2; exit 2; }; bash bin/nix-xd-sync "$(REPO)" "$(BRANCH)" "$(WORKSPACES)" "$(SYNC_NAME)" "$(REV)"'
 
 stage:
-	@$(TASK) stage
+	@$(LOG_CMD) nix-xd-stage bash -c "$(TASK) stage"
 
 show check build path-info run develop shell exec ps inspect store-info:
 	@$(LOG_CMD) nix-xd-$@ bash -c "$(TASK) $@"
