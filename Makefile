@@ -19,6 +19,7 @@ MANIFEST ?= rokit.toml
 ARGS ?=
 CMD ?= nix --version
 LOG_DIR ?= $(HOME)/.logs/nix.xd
+ARTIFACT_DIR ?= $(HOME)/.cache/nix.xd/images
 LOG_CMD = NIX_XD_LOG_DIR="$(LOG_DIR)" bash bin/nix-xd-log
 ARCHIVE_NAME ?= $(notdir $(CHECKOUT))-oci-image.tar.gz
 HASH := \#
