@@ -15,7 +15,7 @@ mkdir -p "$(dirname "$dir")"
 if [[ ! -e "$dir" ]]; then
   git clone --branch "$branch" --single-branch "https://github.com/$repo.git" "$dir"
 else
-  [[ -d "$dir/.git" ]] || { echo "Not a checkout: $dir" >&2; exit 1; }
+  [[ -e "$dir/.git" ]] || { echo "Not a checkout: $dir" >&2; exit 1; }
   origin="$(git -C "$dir" remote get-url origin)"
   case "$origin" in "https://github.com/$repo.git"|"git@github.com:$repo.git") ;; *) echo "Origin mismatch: $origin" >&2; exit 1;; esac
   [[ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ]] || { echo "Tracked modifications: $dir" >&2; exit 1; }
