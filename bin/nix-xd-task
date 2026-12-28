@@ -34,7 +34,8 @@ stage() {
   [[ -z "$(git -C "$src" status --porcelain --untracked-files=no)" ]] ||
     fail "Tracked changes in $src; commit before staging"
   tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
+  NIX_XD_STAGE_TMP="$tmp"
+  trap 'rm -rf "${NIX_XD_STAGE_TMP:-}"' EXIT
   # Stage only committed files; no .git, credentials or unrelated host directories.
   git -C "$src" archive HEAD | tar -xf - -C "$tmp"
   inside mkdir -p "/workspaces/$checkout"
