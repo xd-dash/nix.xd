@@ -19,7 +19,7 @@ ARGS ?=
 CMD ?= nix --version
 LOG_DIR ?= $(HOME)/.logs/nix.xd
 LOG_CMD = NIX_XD_LOG_DIR="$(LOG_DIR)" bash bin/nix-xd-log
-ARCHIVE_NAME ?= $(notdir $(CHECKOUT))-$(subst #,-,$(TARGET)).tar.gz
+ARCHIVE_NAME ?= $(notdir $(CHECKOUT))-oci-image.tar.gz
 HASH := \#
 PLAN_TARGET ?=
 OS := $(shell uname -s)
