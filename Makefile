@@ -10,7 +10,8 @@ WORKSPACES ?= $(abspath $(CURDIR))
 REPO ?=
 BRANCH ?= main
 REV ?=
-VERSION ?= 0.$(shell date -u +%Y%m%d).0\nSYNC_NAME ?= $(notdir $(REPO))_v$(VERSION)
+VERSION ?= 0.$(shell date -u +%Y%m%d).0
+SYNC_NAME ?= $(notdir $(REPO))_v$(VERSION)
 CHECKOUT ?= $(SYNC_NAME)
 FLAKE ?= .
 TARGET ?=
