@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+provider="${NIX_XD_PROVIDER:-podman}"
+scope="${NIX_XD_SCOPE:-nix-xd-arm}"
+flake="${NIX_XD_FLAKE:?FLAKE required}"
+target="${NIX_XD_TARGET:?TARGET required}"
+log_dir="${NIX_XD_LOG_DIR:-${HOME:?}/.logs/nix.xd}"
+archive_name="${NIX_XD_ARCHIVE_NAME:-oci-image.tar.gz}"
+
+[[ "$provider" == podman ]] || { echo "OCI load currently requires PROVIDER=podman" >&2; exit 2; }
+[[ "$flake" =~ ^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$ ]] || { echo "FLAKE must be workspace-relative" >&2; exit 2; }
+[[ "$target" =~ ^#[A-Za-z0-9_.-]+$ ]] || { echo "TARGET must be a flake output" >&2; exit 2; }
+
+ref="/workspaces/$flake$target"
+mkdir -p "$log_dir"
+archive="$log_dir/$archive_name"
+store_path="$(podman exec "$scope" nix build --no-write-lock-file --no-link --print-out-paths "$ref")"
+[[ -n "$store_path" && "$store_path" == /nix/store/* ]] || { echo "Invalid OCI store path: $store_path" >&2; exit 1; }
+
+podman cp "$scope:$store_path" "$archive"
+podman load --input "$archive"
+printf 'OCI archive: %s\n' "$archive"
