@@ -5,15 +5,20 @@ scope="${NIX_XD_SCOPE:-nix-xd-arm}"
 checkout="${NIX_XD_CHECKOUT:?CHECKOUT required}"
 workspaces="${NIX_XD_WORKSPACES:?WORKSPACES required}"
 manifest="${NIX_XD_MANIFEST:-rokit.toml}"
-base_archive="${NIX_XD_BASE_ARCHIVE:?base store path required}"
+flake="${NIX_XD_FLAKE:?FLAKE required}"
+target="${NIX_XD_TARGET:?TARGET required}"
+base_archive=""
 base_image="${NIX_XD_BASE_IMAGE:-localhost/roblo.xd-rokit-base:arm64}"
 final_image="${NIX_XD_FINAL_IMAGE:-localhost/roblo.xd-dev:arm64}"
 container="${NIX_XD_MATERIALIZE_CONTAINER:-roblo-xd-materialize}"
 
 project="$workspaces/$checkout"
+ref="/workspaces/$flake$target"
 [[ -f "$project/$manifest" ]] || { echo "Missing manifest: $project/$manifest" >&2; exit 1; }
 
 stream_oci() {
+  base_archive="$(podman exec "$scope" nix build --no-write-lock-file --no-link --print-out-paths "$ref" | tail -n 1)"
+  [[ "$base_archive" == /nix/store/* ]] || { echo "Invalid Nix image output: $base_archive" >&2; exit 1; }
   podman exec "$scope" "$base_archive"
 }
 
