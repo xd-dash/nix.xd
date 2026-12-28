@@ -60,7 +60,7 @@ sync clone:
 
 materialize:
 	@test -n "$(TARGET)" || { echo "TARGET=#packages...rokit-base required" >&2; exit 2; }
-	@$(LOG_CMD) nix-xd-materialize env NIX_XD_SCOPE="$(SCOPE)" NIX_XD_CHECKOUT="$(CHECKOUT)" NIX_XD_WORKSPACES="$(WORKSPACES)" NIX_XD_MANIFEST="$(MANIFEST)" NIX_XD_BASE_ARCHIVE="/nix/store/$(podman exec "$(SCOPE)" nix build --no-write-lock-file --no-link --print-out-paths "/workspaces/$(FLAKE)$(TARGET)")" NIX_XD_ARCHIVE="$(LOG_DIR)/$(ARCHIVE_NAME)" bash bin/nix-xd-materialize
+	@$(LOG_CMD) nix-xd-materialize env NIX_XD_SCOPE="$(SCOPE)" NIX_XD_CHECKOUT="$(CHECKOUT)" NIX_XD_WORKSPACES="$(WORKSPACES)" NIX_XD_MANIFEST="$(MANIFEST)" NIX_XD_FLAKE="$(FLAKE)" NIX_XD_TARGET="$(TARGET)" NIX_XD_ARCHIVE="$(ARTIFACT_DIR)/$(ARCHIVE_NAME)" bash bin/nix-xd-materialize
 
 load:
 	@test -n "$(TARGET)" || { echo "TARGET=#packages... required" >&2; exit 2; }
