@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+prefix=${CALVER_PREFIX:-cal/0}
+date_value=${CALVER_DATE:-$(date -u +%Y%m%d)}
+remote=${CALVER_REMOTE:-origin}
+base=${CALVER_BASE:-HEAD}
+push=${CALVER_PUSH:-0}
+
+git diff --quiet || { echo "Working tree has unstaged changes" >&2; exit 2; }
+git diff --cached --quiet || { echo "Index has staged changes" >&2; exit 2; }
+
+branch="${prefix}.${date_value}.0"
+if git show-ref --verify --quiet "refs/heads/${branch}" || git ls-remote --exit-code --heads "${remote}" "${branch}" >/dev/null 2>&1; then
+  n=1
+  while git show-ref --verify --quiet "refs/heads/${prefix}.${date_value}.${n}" || git ls-remote --exit-code --heads "${remote}" "${prefix}.${date_value}.${n}" >/dev/null 2>&1; do
+    n=$((n + 1))
+  done
+  branch="${prefix}.${date_value}.${n}"
+fi
+
+git switch -c "${branch}" "${base}"
+echo "Created ${branch} at $(git rev-parse HEAD)"
+
+if [[ "${push}" == 1 ]]; then
+  git push -u "${remote}" "${branch}"
+  echo "Pushed ${branch} to ${remote}"
+else
+  echo "Not pushed. Re-run with CALVER_PUSH=1 to publish it."
+fi
