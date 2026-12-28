@@ -10,7 +10,7 @@ WORKSPACES ?= $(abspath $(CURDIR))
 REPO ?=
 BRANCH ?= main
 REV ?=
-SYNC_NAME ?= $(notdir $(REPO))
+REF ?= $(BRANCH)\nSYNC_NAME ?= $(notdir $(REPO))-$(subst /,-,$(REF))
 CHECKOUT ?= $(SYNC_NAME)
 FLAKE ?= .
 TARGET ?=
@@ -22,7 +22,7 @@ OS := $(shell uname -s)
 
 TASK = NIX_XD_PROVIDER='$(PROVIDER)' NIX_XD_SCOPE='$(SCOPE)' NIX_XD_WORKSPACES='$(WORKSPACES)' NIX_XD_CHECKOUT='$(CHECKOUT)' NIX_XD_FLAKE='$(FLAKE)' NIX_XD_TARGET='$(TARGET)' NIX_XD_ARGS='$(ARGS)' NIX_XD_CMD='$(CMD)' bash bin/nix-xd-task
 
-.PHONY: help bootstrap calver-preview calver-cutover plan image-build machine-start machine-stop start stop restart status logs shell exec ps inspect store-info sync clone stage show check build path-info run develop compose qualify qualify-process qualify-service qualify-composition qualify-plan check-static
+.PHONY: help bootstrap workspace-name calver-preview calver-cutover plan image-build machine-start machine-stop start stop restart status logs shell exec ps inspect store-info sync clone stage show check build path-info run develop compose qualify qualify-process qualify-service qualify-composition qualify-plan check-static
 
 help:
 	@printf '%s\n' \
