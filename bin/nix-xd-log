@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -o pipefail
+
+kind="${1:?log kind required}"
+shift
+log_dir="${NIX_XD_LOG_DIR:-${HOME:?}/.logs/nix.xd}"
+mkdir -p "$log_dir"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+log="$log_dir/${kind}-${stamp}.log"
+
+"$@" 2>&1 | tee "$log"
+status=${PIPESTATUS[0]}
+printf 'Log: %s\n' "$log"
+exit "$status"
