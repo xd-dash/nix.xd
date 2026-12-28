@@ -15,6 +15,7 @@ SYNC_NAME ?= $(notdir $(REPO))_v$(VERSION)
 CHECKOUT ?= $(SYNC_NAME)
 FLAKE ?= .
 TARGET ?=
+MANIFEST ?= rokit.toml
 ARGS ?=
 CMD ?= nix --version
 LOG_DIR ?= $(HOME)/.logs/nix.xd
@@ -26,7 +27,7 @@ OS := $(shell uname -s)
 
 TASK = NIX_XD_PROVIDER='$(PROVIDER)' NIX_XD_SCOPE='$(SCOPE)' NIX_XD_WORKSPACES='$(WORKSPACES)' NIX_XD_CHECKOUT='$(CHECKOUT)' NIX_XD_FLAKE='$(FLAKE)' NIX_XD_TARGET='$(TARGET)' NIX_XD_ARGS='$(ARGS)' NIX_XD_CMD='$(CMD)' bash bin/nix-xd-task
 
-.PHONY: help refresh bootstrap workspace-name calver-preview calver-cutover plan image-build machine-start machine-stop start stop restart status logs shell exec ps inspect store-info sync clone stage show check build path-info run develop compose qualify qualify-process qualify-service qualify-composition qualify-plan check-static
+.PHONY: help refresh materialize bootstrap workspace-name calver-preview calver-cutover plan image-build machine-start machine-stop start stop restart status logs shell exec ps inspect store-info sync clone stage show check build path-info run develop compose qualify qualify-process qualify-service qualify-composition qualify-plan check-static
 
 help:
 	@printf '%s\n' \
@@ -55,6 +56,10 @@ plan:
 
 sync clone:
 	@$(LOG_CMD) nix-xd-sync bash -c 'test -n "$(REPO)" || { echo "REPO=owner/repo required" >&2; exit 2; }; bash bin/nix-xd-sync "$(REPO)" "$(BRANCH)" "$(WORKSPACES)" "$(SYNC_NAME)" "$(REV)"'
+
+materialize:
+	@test -n "$(TARGET)" || { echo "TARGET=#packages...rokit-base required" >&2; exit 2; }
+	@$(LOG_CMD) nix-xd-materialize env NIX_XD_SCOPE="$(SCOPE)" NIX_XD_CHECKOUT="$(CHECKOUT)" NIX_XD_WORKSPACES="$(WORKSPACES)" NIX_XD_MANIFEST="$(MANIFEST)" NIX_XD_BASE_ARCHIVE="/nix/store/$(podman exec "$(SCOPE)" nix build --no-write-lock-file --no-link --print-out-paths "/workspaces/$(FLAKE)$(TARGET)")" NIX_XD_ARCHIVE="$(LOG_DIR)/$(ARCHIVE_NAME)" bash bin/nix-xd-materialize
 
 load:
 	@test -n "$(TARGET)" || { echo "TARGET=#packages... required" >&2; exit 2; }
