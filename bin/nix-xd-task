@@ -30,7 +30,7 @@ validate_checkout() {
 stage() {
   validate_checkout
   local src="$root/$checkout" tmp
-  [[ -d "$src/.git" ]] || fail "Missing Git checkout: $src"
+  [[ -e "$src/.git" ]] || fail "Missing Git checkout: $src"
   [[ -z "$(git -C "$src" status --porcelain --untracked-files=no)" ]] ||
     fail "Tracked changes in $src; commit before staging"
   tmp="$(mktemp -d)"
