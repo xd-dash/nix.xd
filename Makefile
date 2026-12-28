@@ -17,6 +17,8 @@ FLAKE ?= .
 TARGET ?=
 ARGS ?=
 CMD ?= nix --version
+LOG_DIR ?= $(HOME)/.logs/nix.xd
+LOG_CMD = NIX_XD_LOG_DIR="$(LOG_DIR)" bash bin/nix-xd-log
 HASH := \#
 PLAN_TARGET ?=
 OS := $(shell uname -s)
@@ -53,7 +55,7 @@ stage:
 	@$(TASK) stage
 
 show check build path-info run develop shell exec ps inspect store-info:
-	@$(TASK) $@
+	@$(LOG_CMD) nix-xd-$@ bash -c "$(TASK) $@"
 
 # Qualifiers call Nix app outputs owned by the selected checkout.
 # No claimed success when the selected output or host capability is missing.
