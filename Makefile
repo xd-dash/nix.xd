@@ -19,6 +19,7 @@ ARGS ?=
 CMD ?= nix --version
 LOG_DIR ?= $(HOME)/.logs/nix.xd
 LOG_CMD = NIX_XD_LOG_DIR="$(LOG_DIR)" bash bin/nix-xd-log
+ARCHIVE_NAME ?= $(notdir $(CHECKOUT))-$(subst #,-,$(TARGET)).tar.gz
 HASH := \#
 PLAN_TARGET ?=
 OS := $(shell uname -s)
@@ -48,6 +49,10 @@ plan:
 
 sync clone:
 	@$(LOG_CMD) nix-xd-sync bash -c 'test -n "$(REPO)" || { echo "REPO=owner/repo required" >&2; exit 2; }; bash bin/nix-xd-sync "$(REPO)" "$(BRANCH)" "$(WORKSPACES)" "$(SYNC_NAME)" "$(REV)"'
+
+load:
+	@test -n "$(TARGET)" || { echo "TARGET=#packages... required" >&2; exit 2; }
+	@$(LOG_CMD) nix-xd-load env NIX_XD_PROVIDER="$(PROVIDER)" NIX_XD_SCOPE="$(SCOPE)" NIX_XD_FLAKE="$(FLAKE)" NIX_XD_TARGET="$(TARGET)" NIX_XD_ARCHIVE_NAME="$(ARCHIVE_NAME)" bash bin/nix-xd-load
 
 stage:
 	@$(LOG_CMD) nix-xd-stage bash -c "$(TASK) stage"
