@@ -82,13 +82,13 @@ machine-start:
 	@state="$$(podman machine inspect "$(MACHINE)" --format '{{.State}}')"; \
 	  if [[ "$$state" != running ]]; then podman machine start "$(MACHINE)"; fi
 machine-stop:
-	@podman machine stop "$(MACHINE)"
+	@$(LOG_CMD) nix-xd-machine-stop podman machine stop "$(MACHINE)"
 start: machine-start
-	@podman machine ssh "$(MACHINE)" systemctl --user start "$(SCOPE).service"
+	@$(LOG_CMD) nix-xd-start podman machine ssh "$(MACHINE)" systemctl --user start "$(SCOPE).service"
 stop:
-	@podman machine ssh "$(MACHINE)" systemctl --user stop "$(SCOPE).service"
+	@$(LOG_CMD) nix-xd-stop podman machine ssh "$(MACHINE)" systemctl --user stop "$(SCOPE).service"
 restart:
-	@podman machine ssh "$(MACHINE)" systemctl --user restart "$(SCOPE).service"
+	@$(LOG_CMD) nix-xd-restart podman machine ssh "$(MACHINE)" systemctl --user restart "$(SCOPE).service"
 status:
 	@podman machine list
 	@podman machine ssh "$(MACHINE)" systemctl --user --no-pager status "$(SCOPE).service"
@@ -109,7 +109,7 @@ logs:
 	@journalctl --user --no-pager -u "$(SCOPE).service" -n 100
 endif
 image-build: machine-start
-	@podman build --platform linux/arm64 -t "$(IMAGE)" ./arm
+	@$(LOG_CMD) nix-xd-image-build podman build --platform linux/arm64 -t "$(IMAGE)" ./arm
 else ifeq ($(PROVIDER),container)
 ifeq ($(OS),Darwin)
 APPLE = NIX_XD_SCOPE="$(SCOPE)" NIX_XD_IMAGE="$(IMAGE)" bash bin/nix-xd-container
