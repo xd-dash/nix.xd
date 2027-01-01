@@ -9,6 +9,9 @@ IMAGE ?= localhost/nix-xd:arm64
 WORKSPACES ?= $(abspath $(CURDIR))
 REPO ?=
 BRANCH ?= main
+BASE_BRANCH ?= main
+CALVER ?=
+BRANCH_PREFIX ?= cal/
 REV ?=
 VERSION ?= 0.$(shell date -u +%Y%m%d).0
 SYNC_NAME ?= $(notdir $(REPO))_v$(VERSION)
@@ -28,13 +31,14 @@ OS := $(shell uname -s)
 
 TASK = NIX_XD_PROVIDER='$(PROVIDER)' NIX_XD_SCOPE='$(SCOPE)' NIX_XD_WORKSPACES='$(WORKSPACES)' NIX_XD_CHECKOUT='$(CHECKOUT)' NIX_XD_FLAKE='$(FLAKE)' NIX_XD_TARGET='$(TARGET)' NIX_XD_ARGS='$(ARGS)' NIX_XD_CMD='$(CMD)' bash bin/nix-xd-task
 
-.PHONY: help refresh materialize bootstrap workspace-name calver-preview calver-cutover plan image-build machine-start machine-stop start stop restart status logs shell exec ps inspect store-info sync clone stage show check build path-info run develop compose qualify qualify-process qualify-service qualify-composition qualify-plan check-static
+.PHONY: help refresh materialize bootstrap workspace-name calver-preview calver-cutover branch-and-sync plan image-build machine-start machine-stop start stop restart status logs shell exec ps inspect store-info sync clone stage show check build path-info run develop compose qualify qualify-process qualify-service qualify-composition qualify-plan check-static
 
 help:
 	@printf '%s\n' \
 	  'make bootstrap PROVIDER=podman|container       Bootstrap ARM host (default podman)' \
 	  'make image-build                            Build Nix-Alpine OCI image' \
 	  'make sync REPO=owner/repo BRANCH=... [REV=sha] [SYNC_NAME=path]' \
+	  'make branch-and-sync REPO=owner/repo CALVER=YYYYMMDD.0 [BASE_BRANCH=main]' \
 	  'make stage CHECKOUT=path                     Stage committed checkout at /workspaces/path' \
 	  'make show|check|build|path-info FLAKE=path TARGET=$(HASH)output' \
 	  'make run FLAKE=path TARGET=\x23app ARGS="..."' \
@@ -57,6 +61,24 @@ plan:
 
 sync clone:
 	@$(LOG_CMD) nix-xd-sync bash -c 'test -n "$(REPO)" || { echo "REPO=owner/repo required" >&2; exit 2; }; bash bin/nix-xd-sync "$(REPO)" "$(BRANCH)" "$(WORKSPACES)" "$(SYNC_NAME)" "$(REV)"'
+
+branch-and-sync:
+	@test -n "$(REPO)" || { echo 'REPO=owner/repo required' >&2; exit 2; }
+	@test -n "$(CALVER)" || { echo 'CALVER required, for example CALVER=0.20261231.0' >&2; exit 2; }
+	@branch="$(BRANCH_PREFIX)$(CALVER)"; \
+	  name="$(if $(SYNC_NAME),$(SYNC_NAME),$(notdir $(REPO))_v$(CALVER))"; \
+	  url="https://github.com/$(REPO).git"; \
+	  git check-ref-format --branch "$$branch" >/dev/null || { echo "Invalid branch: $$branch" >&2; exit 2; }; \
+	  if git ls-remote --exit-code --heads "$$url" "$$branch" >/dev/null 2>&1; then \
+	    echo "Remote branch already exists: $$branch"; \
+	  else \
+	    tmp="$$(mktemp -d)"; \
+	    trap 'rm -rf "$$tmp"' EXIT; \
+	    git clone --branch "$(BASE_BRANCH)" --single-branch "$$url" "$$tmp/repo"; \
+	    git -C "$$tmp/repo" switch -c "$$branch"; \
+	    git -C "$$tmp/repo" push origin "$$branch"; \
+	  fi; \
+	  $(MAKE) --no-print-directory sync REPO="$(REPO)" BRANCH="$$branch" WORKSPACES="$(WORKSPACES)" SYNC_NAME="$$name" REV="$(REV)"
 
 materialize:
 	@test -n "$(TARGET)" || { echo "TARGET=#packages...rokit-base required" >&2; exit 2; }
