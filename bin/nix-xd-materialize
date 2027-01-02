@@ -4,29 +4,45 @@ set -euo pipefail
 scope="${NIX_XD_SCOPE:-nix-xd-arm}"
 checkout="${NIX_XD_CHECKOUT:?CHECKOUT required}"
 workspaces="${NIX_XD_WORKSPACES:?WORKSPACES required}"
-manifest="${NIX_XD_MANIFEST:-rokit.toml}"
+manifest="${NIX_XD_MANIFEST:-}"
 flake="${NIX_XD_FLAKE:?FLAKE required}"
 target="${NIX_XD_TARGET:?TARGET required}"
-base_archive=""
+archive="${NIX_XD_ARCHIVE:-}"
 base_image="${NIX_XD_BASE_IMAGE:-localhost/roblo.xd-rokit-base:arm64}"
 final_image="${NIX_XD_FINAL_IMAGE:-localhost/roblo.xd-dev:arm64}"
 container="${NIX_XD_MATERIALIZE_CONTAINER:-roblo-xd-materialize}"
 
 project="$workspaces/$checkout"
 ref="/workspaces/$flake$target"
-[[ -f "$project/$manifest" ]] || { echo "Missing manifest: $project/$manifest" >&2; exit 1; }
+if [[ -n "$manifest" ]]; then
+  [[ -f "$project/$manifest" ]] || { echo "Missing manifest: $project/$manifest" >&2; exit 1; }
+fi
 
 stream_oci() {
-  base_archive="$(podman exec "$scope" nix build --no-write-lock-file --no-link --print-out-paths "$ref" | tail -n 1)"
-  [[ "$base_archive" == /nix/store/* ]] || { echo "Invalid Nix image output: $base_archive" >&2; exit 1; }
-  podman exec "$scope" "$base_archive"
+  local output
+  output="$(podman exec "$scope" nix build --no-write-lock-file --no-link --print-out-paths "$ref" | tail -n 1)"
+  [[ "$output" == /nix/store/* ]] || { echo "Invalid Nix image output: $output" >&2; exit 1; }
+  podman exec "$scope" "$output"
 }
 
-stream_oci | podman load >/dev/null
-podman rm -f "$container" >/dev/null 2>&1 || true
-podman run -d --name "$container"   -v "$project:/workspace:Z"   "$base_image" -lc 'rokit install --no-trust-check && sleep infinity' >/dev/null
-trap 'podman rm -f "$container" >/dev/null 2>&1 || true' EXIT
-podman exec "$container" bash -lc 'rokit install --no-trust-check'
-podman commit "$container" "$final_image" >/dev/null
-printf 'Materialized image: %s
+if [[ -n "$archive" ]]; then
+  mkdir -p "$(dirname "$archive")"
+  stream_oci | tee "$archive" | podman load >/dev/null
+else
+  stream_oci | podman load >/dev/null
+fi
+
+if [[ "$manifest" == "rokit.toml" ]]; then
+  podman rm -f "$container" >/dev/null 2>&1 || true
+  podman run -d --name "$container"     -v "$project:/workspace:Z"     "$base_image" -lc 'rokit install --no-trust-check && sleep infinity' >/dev/null
+  trap 'podman rm -f "$container" >/dev/null 2>&1 || true' EXIT
+  podman exec "$container" bash -lc 'rokit install --no-trust-check'
+  podman commit "$container" "$final_image" >/dev/null
+  printf 'Materialized Rokit image: %s
 ' "$final_image"
+else
+  printf 'Materialized flake image from %s
+' "$ref"
+  [[ -z "$archive" ]] || printf 'OCI archive: %s
+' "$archive"
+fi
